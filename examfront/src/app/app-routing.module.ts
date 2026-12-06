@@ -28,6 +28,8 @@ import { VerifyOtpComponent } from './pages/verify-otp/verify-otp.component';
 import { ResetPasswordComponent } from './pages/reset-password/reset-password.component';
 import { AttemptHistoryComponent } from './pages/user/attempt-history/attempt-history.component';
 import { AdminAttemptHistoryComponent } from './pages/admin/attempt-history/admin-attempt-history.component';
+import { AdminFeedbackComponent } from './pages/admin/feedback/admin-feedback.component';
+import { UserFeedbackComponent } from './pages/user/feedback/user-feedback.component';
 
 const routes: Routes = [
   {
@@ -99,6 +101,10 @@ const routes: Routes = [
         component: AdminAttemptHistoryComponent,
       },
       {
+        path: 'feedback',
+        component: AdminFeedbackComponent,
+      },
+      {
         path: 'categories',
         component: ViewCategoriesComponent,
       },
@@ -154,6 +160,10 @@ const routes: Routes = [
       {
         path: 'attempts',
         component: AttemptHistoryComponent
+      },
+      {
+        path: 'feedback',
+        component: UserFeedbackComponent
       },
 
       {

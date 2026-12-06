@@ -1,8 +1,10 @@
 import { LocationStrategy } from '@angular/common';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
+import { MatDialog } from '@angular/material/dialog';
 import { QuestionService } from 'src/app/services/question.service';
 import { LoginService } from 'src/app/services/login.service';
+import { ExamFeedbackDialogComponent, ExamFeedbackDialogData } from '../feedback/exam-feedback-dialog.component';
 import Swal from 'sweetalert2';
 
 @Component({
@@ -36,7 +38,8 @@ export class StartComponent implements OnInit, OnDestroy{
     private locationSt: LocationStrategy,
     private _route: ActivatedRoute,
     private _question: QuestionService,
-    private login: LoginService
+    private login: LoginService,
+    private dialog: MatDialog
   ){}
   ngOnInit(): void {
 
@@ -127,8 +130,32 @@ export class StartComponent implements OnInit, OnDestroy{
         this.unattempted = data.unattemptedQuestions ?? Math.max(0, this.questions.length - this.attempted);
         this.wrongAnswers = data.wrongAnswers ?? Math.max(0, this.attempted - this.correctAnswers);
         this.percentage = Number(data.percentage ?? (this.totalMarks > 0 ? this.marksGot * 100 / this.totalMarks : 0));
-        this.attemptId = data.attemptId ?? null;
-        this.isSubmit = true;
+        const attemptId = data.attemptId == null ? null : Number(data.attemptId);
+        const quizId = Number(this.quiz?.qId);
+        if (attemptId === null || !Number.isSafeInteger(attemptId) || attemptId <= 0
+            || !Number.isSafeInteger(quizId) || quizId <= 0) {
+          this.evaluationStarted = false;
+          Swal.fire('Feedback required', 'The exam result could not be linked to feedback. Please contact an administrator.', 'error');
+          return;
+        }
+
+        this.attemptId = attemptId;
+        const feedbackDialogData: ExamFeedbackDialogData = {
+          attemptId,
+          quizId,
+          quizTitle: this.quiz?.title || 'Quiz'
+        };
+        this.dialog.open<ExamFeedbackDialogComponent, ExamFeedbackDialogData>(
+          ExamFeedbackDialogComponent,
+          {
+            data: feedbackDialogData,
+            disableClose: true,
+            closeOnNavigation: false,
+            ariaLabelledBy: 'required-exam-feedback-title'
+          }
+        ).afterClosed().subscribe(() => {
+          this.isSubmit = true;
+        });
 
       },
       (error)=>{

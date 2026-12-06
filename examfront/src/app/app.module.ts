@@ -54,6 +54,9 @@ import { ResetPasswordComponent } from './pages/reset-password/reset-password.co
 import { AttemptHistoryComponent } from './pages/user/attempt-history/attempt-history.component';
 import { AdminAttemptHistoryComponent } from './pages/admin/attempt-history/admin-attempt-history.component';
 import { QuizDetailsDialogComponent } from './pages/user/quiz-details-dialog/quiz-details-dialog.component';
+import { UserFeedbackComponent } from './pages/user/feedback/user-feedback.component';
+import { AdminFeedbackComponent } from './pages/admin/feedback/admin-feedback.component';
+import { ExamFeedbackDialogComponent } from './pages/user/feedback/exam-feedback-dialog.component';
 
 @NgModule({
   declarations: [
@@ -89,6 +92,9 @@ import { QuizDetailsDialogComponent } from './pages/user/quiz-details-dialog/qui
     AttemptHistoryComponent,
     AdminAttemptHistoryComponent,
     QuizDetailsDialogComponent,
+    UserFeedbackComponent,
+    AdminFeedbackComponent,
+    ExamFeedbackDialogComponent,
     
   ],
   imports: [
