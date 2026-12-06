@@ -90,6 +90,11 @@ const routes: Routes = [
         component: ProfileComponent,
       },
       {
+        path: 'update-profile',
+        component: UpdateUserProfileComponent,
+        data: { profileReturnUrl: '/admin/profile' },
+      },
+      {
         path: 'attempts',
         component: AdminAttemptHistoryComponent,
       },
@@ -159,7 +164,8 @@ const routes: Routes = [
 
       {
         path: 'update-user-profile/:id',
-        component:UpdateUserProfileComponent
+        component:UpdateUserProfileComponent,
+        data: { profileReturnUrl: '/user-dashboard/user-profile' }
       },
       
       {

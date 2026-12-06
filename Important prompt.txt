@@ -258,6 +258,30 @@ required details also put from your end.
 
 based on database design create ER diagram clear clean and understandable.
 
+----------------------------------------------------------------------------
+backend code for service layer separate it interface and Imp. few classes and interface not separated.
+
+---------------------------------------------------------
+Analyse the code frontend and backed then implement this features
+
+From user end when he will submitted the test then he should get email notification with respective details
+like result details and attached result pdf. (if you want from your end additional things if required then add)
+also optimize the code.
+maintain functionality don't changes any existing functionality.
+
+---------------------------------------------------------------
+
+help me to deploy the code for free without using any credit card or any other details to give
+thing only for interview or friends to show for few hours will use and then make active inactive based on uses
+
+please suggest which one will better and ease to deployed and use.
+
+----------------------------------
+apart from this can we use any other option please suggest if is it availble deep dive and get back to me
+
+
+
+
 
 
 

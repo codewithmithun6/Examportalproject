@@ -130,7 +130,7 @@ public class QuestionController {
 
     @PreAuthorize("hasAuthority('ADMIN')")
     @GetMapping("/attempts/all")
-    public ResponseEntity<?> getAllAttempts() {
-        return ResponseEntity.ok(quizAttemptService.getAllAttempts());
+    public ResponseEntity<?> getAllAttempts(@RequestParam(name = "quizId", required = false) Long quizId) {
+        return ResponseEntity.ok(quizAttemptService.getAllAttempts(quizId));
     }
 }

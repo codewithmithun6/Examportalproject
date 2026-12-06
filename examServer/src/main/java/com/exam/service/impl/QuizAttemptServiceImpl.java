@@ -155,8 +155,10 @@ public class QuizAttemptServiceImpl implements QuizAttemptService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<QuizAttempt> getAllAttempts() {
-        return attemptRepository.findAllByOrderByCompletedAtDesc();
+    public List<QuizAttempt> getAllAttempts(Long quizId) {
+        return quizId == null
+                ? attemptRepository.findAllByOrderByCompletedAtDesc()
+                : attemptRepository.findByQuizIdOrderByCompletedAtDesc(quizId);
     }
 
     private double round(double value) {

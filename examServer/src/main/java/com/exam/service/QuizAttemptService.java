@@ -11,5 +11,5 @@ public interface QuizAttemptService {
 
     List<QuizAttempt> getUserAttempts(String username);
 
-    List<QuizAttempt> getAllAttempts();
+    List<QuizAttempt> getAllAttempts(Long quizId);
 }

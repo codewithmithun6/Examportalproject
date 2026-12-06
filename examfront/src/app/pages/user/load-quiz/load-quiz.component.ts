@@ -1,6 +1,8 @@
 import { Component, OnInit } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
+import { MatDialog } from '@angular/material/dialog';
 import { QuizService } from 'src/app/services/quiz.service';
+import { QuizDetailsData, QuizDetailsDialogComponent } from '../quiz-details-dialog/quiz-details-dialog.component';
 
 @Component({
   selector: 'app-load-quiz',
@@ -14,7 +16,9 @@ export class LoadQuizComponent implements OnInit{
   params: any;
   constructor(
     private _route: ActivatedRoute,
-    private _quiz: QuizService
+    private _quiz: QuizService,
+    private dialog: MatDialog,
+    private router: Router
   ){}
   ngOnInit(): void {
     
@@ -57,6 +61,20 @@ export class LoadQuizComponent implements OnInit{
     
     
     
+  }
+
+  viewQuiz(quiz: QuizDetailsData): void {
+    this.dialog.open<QuizDetailsDialogComponent, QuizDetailsData, 'start'>(
+      QuizDetailsDialogComponent,
+      {
+        data: quiz,
+        ariaLabelledBy: 'quiz-details-title'
+      }
+    ).afterClosed().subscribe((result) => {
+      if (result === 'start') {
+        this.router.navigate(['/user-dashboard/instructions', quiz.qId]);
+      }
+    });
   }
 
 }
