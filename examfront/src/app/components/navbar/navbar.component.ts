@@ -10,20 +10,29 @@ export class NavbarComponent implements OnInit{
 
   isLoggedIn = false;
   user:any = null;
+  isNormalUser = false;
+  isAdmin = false;
 
   constructor(public login:LoginService){}
 
   ngOnInit(): void {
-    this.isLoggedIn = this.login.isLoggedIn();
-    this.user = this.login.getUser();
+    this.refreshAuthState();
     this.login.loginStatusSubject.asObservable().subscribe(
-      (data:any)=>{
-        this.isLoggedIn = this.login.isLoggedIn();
-        this.user = this.login.getUser();
-      }
+      () => this.refreshAuthState()
     );
-    
   }
+
+  private refreshAuthState(): void {
+    this.isLoggedIn = this.login.isLoggedIn();
+    this.user = this.isLoggedIn ? this.login.getUser() : null;
+    this.isNormalUser = this.user?.authorities?.some(
+      (authority: { authority: string }) => authority.authority === 'NORMAL'
+    ) ?? false;
+    this.isAdmin = this.user?.authorities?.some(
+      (authority: { authority: string }) => authority.authority === 'ADMIN'
+    ) ?? false;
+  }
+
   public logout(){
     this.login.logout();    
     window.location.reload();

@@ -42,6 +42,7 @@ import { InstructionsComponent } from './pages/user/instructions/instructions.co
 import { StartComponent } from './pages/user/start/start.component';
 import {MatRadioModule} from '@angular/material/radio';
 import {MatProgressSpinnerModule} from '@angular/material/progress-spinner';
+import {MatDialogModule} from '@angular/material/dialog';
 import { NgxUiLoaderHttpModule, NgxUiLoaderModule } from 'ngx-ui-loader';
 import { UpdateQuestionComponent } from './pages/admin/update-question/update-question.component';
 import { UserProfileComponent } from './pages/user/user-profile/user-profile.component';
@@ -52,6 +53,10 @@ import { VerifyOtpComponent } from './pages/verify-otp/verify-otp.component';
 import { ResetPasswordComponent } from './pages/reset-password/reset-password.component';
 import { AttemptHistoryComponent } from './pages/user/attempt-history/attempt-history.component';
 import { AdminAttemptHistoryComponent } from './pages/admin/attempt-history/admin-attempt-history.component';
+import { QuizDetailsDialogComponent } from './pages/user/quiz-details-dialog/quiz-details-dialog.component';
+import { UserFeedbackComponent } from './pages/user/feedback/user-feedback.component';
+import { AdminFeedbackComponent } from './pages/admin/feedback/admin-feedback.component';
+import { ExamFeedbackDialogComponent } from './pages/user/feedback/exam-feedback-dialog.component';
 
 @NgModule({
   declarations: [
@@ -86,6 +91,10 @@ import { AdminAttemptHistoryComponent } from './pages/admin/attempt-history/admi
     ResetPasswordComponent,
     AttemptHistoryComponent,
     AdminAttemptHistoryComponent,
+    QuizDetailsDialogComponent,
+    UserFeedbackComponent,
+    AdminFeedbackComponent,
+    ExamFeedbackDialogComponent,
     
   ],
   imports: [
@@ -108,6 +117,7 @@ import { AdminAttemptHistoryComponent } from './pages/admin/attempt-history/admi
     CKEditorModule,
     MatRadioModule,
     MatProgressSpinnerModule,
+    MatDialogModule,
     NgxUiLoaderModule,
     NgxUiLoaderHttpModule.forRoot({
       showForeground: true,

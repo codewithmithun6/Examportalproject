@@ -9,7 +9,7 @@
 
                 <form *ngIf="user" #profileForm="ngForm" (ngSubmit)="updateData()">
                     <div class="picture-picker text-center">
-                        <img [src]="picturePreview || (user.profile && user.profile !== 'default.png' ? user.profile : '../../../assets/logo.jpg')"
+                        <img [src]="profileImage"
                              class="profile-image" alt="Profile picture preview">
                         <label for="profilePicture" class="picture-label">Choose profile picture</label>
                         <input #pictureInput id="profilePicture" type="file" accept="image/jpeg,image/png,image/gif,image/webp"

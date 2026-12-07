@@ -28,6 +28,8 @@ import { VerifyOtpComponent } from './pages/verify-otp/verify-otp.component';
 import { ResetPasswordComponent } from './pages/reset-password/reset-password.component';
 import { AttemptHistoryComponent } from './pages/user/attempt-history/attempt-history.component';
 import { AdminAttemptHistoryComponent } from './pages/admin/attempt-history/admin-attempt-history.component';
+import { AdminFeedbackComponent } from './pages/admin/feedback/admin-feedback.component';
+import { UserFeedbackComponent } from './pages/user/feedback/user-feedback.component';
 
 const routes: Routes = [
   {
@@ -90,8 +92,17 @@ const routes: Routes = [
         component: ProfileComponent,
       },
       {
+        path: 'update-profile',
+        component: UpdateUserProfileComponent,
+        data: { profileReturnUrl: '/admin/profile' },
+      },
+      {
         path: 'attempts',
         component: AdminAttemptHistoryComponent,
+      },
+      {
+        path: 'feedback',
+        component: AdminFeedbackComponent,
       },
       {
         path: 'categories',
@@ -150,6 +161,10 @@ const routes: Routes = [
         path: 'attempts',
         component: AttemptHistoryComponent
       },
+      {
+        path: 'feedback',
+        component: UserFeedbackComponent
+      },
 
       {
         path: 'change-password/:userName',
@@ -159,7 +174,8 @@ const routes: Routes = [
 
       {
         path: 'update-user-profile/:id',
-        component:UpdateUserProfileComponent
+        component:UpdateUserProfileComponent,
+        data: { profileReturnUrl: '/user-dashboard/user-profile' }
       },
       
       {

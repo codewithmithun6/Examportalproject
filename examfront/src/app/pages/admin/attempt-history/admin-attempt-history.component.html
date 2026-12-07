@@ -2,7 +2,8 @@
     <header class="history-header">
         <div>
             <p class="eyebrow">Assessment records</p>
-            <h1>Quiz attempts</h1>
+            <h1>{{quizId ? 'Attempts for Quiz #' + quizId : 'Quiz attempts'}}</h1>
+            <a *ngIf="quizId" routerLink="/admin/attempts">View all attempts</a>
         </div>
         <span class="record-count">{{attempts.length}} attempts</span>
     </header>

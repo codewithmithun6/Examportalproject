@@ -49,8 +49,9 @@ export class QuestionService {
     return this._http.get<any[]>(`${baseUrl}/question/attempts`);
   }
 
-  public getAllAttempts(){
-    return this._http.get<any[]>(`${baseUrl}/question/attempts/all`);
+  public getAllAttempts(quizId?: number){
+    const params = quizId == null ? undefined : { quizId: quizId.toString() };
+    return this._http.get<any[]>(`${baseUrl}/question/attempts/all`, { params });
   }
 
   // update question
