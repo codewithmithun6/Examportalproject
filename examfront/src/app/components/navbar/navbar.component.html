@@ -1,4 +1,4 @@
-<mat-toolbar color="accent" [class.admin-toolbar]="isLoggedIn && isAdmin">
+<mat-toolbar *ngIf="!isTakingTest" color="accent" [class.admin-toolbar]="isLoggedIn && isAdmin">
     <a routerLink="/" class="brand-link" aria-label="Examportal home">
       <mat-icon>menu_book</mat-icon>
       <span>Examportal</span>

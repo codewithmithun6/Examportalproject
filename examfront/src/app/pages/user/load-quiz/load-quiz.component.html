@@ -27,8 +27,10 @@
                     </mat-card-content>
                     <mat-card-actions>
                         <button mat-raised-button color="primary" (click)="viewQuiz(q)">View</button>
-                        <button [routerLink]="'/user-dashboard/instructions/' +q.qId"
-                         mat-raised-button color="accent" class="ml10">Start</button>
+                        <button (click)="startQuiz(q.qId)"
+                         mat-raised-button color="accent" class="ml10">
+                            {{isQuizResumable(q.qId) ? 'Resume Test' : 'Start'}}
+                        </button>
                         <button mat-button color="accent">Ques:{{q.numberOfQuestions}}</button>
                         <button mat-button color="accent">M.M:{{q.maxMarks}}</button>
                     </mat-card-actions>

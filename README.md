@@ -116,13 +116,12 @@ Registration creates a `NORMAL` learner account only after email verification. P
 1. Choose **All Quizzes** or a category from the learner sidebar.
 2. Review the quiz title, subject/category, description, question count, and maximum marks.
 3. Select **Start**, read the instructions, then confirm the start prompt.
-4. Answer each question using the radio options. The quiz timer is based on the number of questions.
-5. Select **Submit Quiz** and confirm, or let the timer reach zero for automatic submission.
-6. Submit the required exam-experience rating and comment in the feedback dialog to continue to the result.
-7. Review the result: learner name and email, subject, quiz, marks earned, correct answers, attempted and unattempted counts, wrong answers, percentage, and attempt reference.
-8. Select **Print / Save as PDF** to open the browser print dialog and choose **Save as PDF**.
-
-Avoid refreshing or navigating away while answering. The application does not currently promise that in-progress answers are saved between page loads.
+4. Answer each question using the radio options. Answers and the original deadline are saved as you go.
+5. If a browser or network issue occurs, sign back in and select **Resume Test** for that quiz before its original timer expires. The timer continues while logged out; an expired test cannot be resumed.
+6. Select **Submit Quiz** and confirm, or let the timer reach zero for automatic submission.
+7. Submit the required exam-experience rating and comment in the feedback dialog to continue to the result.
+8. Review the result: learner name and email, subject, quiz, marks earned, correct answers, attempted and unattempted counts, wrong answers, percentage, and attempt reference.
+9. Select **Print / Save as PDF** to open the browser print dialog and choose **Save as PDF**.
 
 ### Review previous results
 
@@ -214,6 +213,11 @@ Example files for practice are included in the repository root: `python-programm
 | `POST /question/` | Add one question manually |
 | `POST /question/import/{quizId}` | Admin bulk-import questions |
 | `POST /question/eval-quiz` | Evaluate a submitted quiz and save its attempt |
+| `GET /question/resume` | List the authenticated learner's unexpired test sessions |
+| `GET /question/resume/{quizId}` | Get the authenticated learner's saved deadline and answers |
+| `GET /question/resume/{quizId}/questions` | Load the original saved question set |
+| `POST /question/resume/{quizId}` | Start or resume a quiz session |
+| `PUT /question/resume/{quizId}` | Save the authenticated learner's answers |
 | `GET /question/attempts` | Get the authenticated learner's attempt history |
 | `GET /question/attempts/all` | Admin-only attempt history |
 

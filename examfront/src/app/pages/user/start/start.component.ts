@@ -1,8 +1,8 @@
 import { LocationStrategy } from '@angular/common';
 import { Component, OnDestroy, OnInit } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
-import { QuestionService } from 'src/app/services/question.service';
+import { ActiveQuizSession, QuestionService } from 'src/app/services/question.service';
 import { LoginService } from 'src/app/services/login.service';
 import { ExamFeedbackDialogComponent, ExamFeedbackDialogData } from '../feedback/exam-feedback-dialog.component';
 import Swal from 'sweetalert2';
@@ -31,12 +31,25 @@ export class StartComponent implements OnInit, OnDestroy{
 
   timer:any;
   private timerInterval: any;
+  private answerSaveInterval: any;
+  private expiresAtEpochMs = 0;
+  private sessionKey = '';
+  private answersDirty = false;
+  private answerSaveInProgress = false;
+  private testCompleted = false;
   private evaluationStarted = false;
   private previousDocumentTitle = '';
+  private handleOnline = () => {
+    this.saveAnswersToServer();
+    if (this.timer <= 0 && this.questions?.length) {
+      this.evalQuiz();
+    }
+  };
 
   constructor(
     private locationSt: LocationStrategy,
     private _route: ActivatedRoute,
+    private router: Router,
     private _question: QuestionService,
     private login: LoginService,
     private dialog: MatDialog
@@ -46,29 +59,163 @@ export class StartComponent implements OnInit, OnDestroy{
     this.preventBackButton();
     this.qid = this._route.snapshot.params['qid'];
     this.user = this.login.getUser();
-    console.log(this.qid);
-    this.loadQuestions();
-    
+    this.sessionKey = `activeQuiz:${this.user?.userName || 'learner'}:${this.qid}`;
+    window.addEventListener('online', this.handleOnline);
+    if (history.state?.startNewAttempt) {
+      const state = { ...history.state };
+      delete state.startNewAttempt;
+      history.replaceState(state, '', window.location.href);
+      this.loadQuestionsForNewSession();
+    } else {
+      this.resumeOrStartQuiz();
+    }
   }
-  loadQuestions() {
+
+  private resumeOrStartQuiz(): void {
+    this._question.getActiveQuizSession(Number(this.qid)).subscribe({
+      next: (session) => this.loadSessionQuestions(session),
+      error: (error) => {
+        if (error.status === 404) {
+          this.loadQuestionsForNewSession();
+          return;
+        }
+        if (error.status === 410) {
+          Swal.fire('Test time expired', 'This test can no longer be resumed because its time limit has passed.', 'warning')
+            .then(() => this.router.navigate(['/user-dashboard/0']));
+          return;
+        }
+        console.error('Unable to check for a saved test', error);
+        Swal.fire('Unable to resume test', 'Please reconnect and try again. Your saved test has not been restarted.', 'error');
+      }
+    });
+  }
+
+  private loadQuestionsForNewSession(): void {
     this._question.getQuestionsOfQuizForTest(this.qid).subscribe(
       (data:any)=>{
-        this.questions = data;
-        // calculating progrss bar timer
-        this.timer = this.questions.length * 2 * 60;
-
-        // console.log(this.questions);
-
-        this.questions.forEach((q:any)=>{
-          q['givenAnswer'] = '';
+        if (!Array.isArray(data) || data.length === 0) {
+          Swal.fire('Unable to start test', 'This quiz has no available questions.', 'error');
+          return;
+        }
+        const questionIds = data.map((question: any) => Number(question.quesId));
+        this._question.startOrResumeQuiz(Number(this.qid), questionIds).subscribe({
+          next: (session) => this.loadSessionQuestions(session),
+          error: (error) => {
+            console.error('Unable to persist the test session', error);
+            Swal.fire('Unable to start test', 'The test could not be saved. Check your connection and try again.', 'error');
+          }
         });
-        this.startTimer();
       },
       (error)=>{
-        console.log(error);
+        console.error(error);
         Swal.fire("Error !!", "Error in loading questions of quiz", 'error');
       }
     );
+  }
+
+  private loadSessionQuestions(session: ActiveQuizSession): void {
+    this._question.getActiveQuizQuestions(Number(this.qid)).subscribe({
+      next: (questions) => {
+        this.questions = questions;
+        const serverAnswers = session.answers || {};
+        const cached = this.readLocalProgress(session.expiresAtEpochMs);
+        this.questions.forEach((question: any) => {
+          const questionId = Number(question.quesId);
+          question.givenAnswer = cached?.[questionId] ?? serverAnswers[questionId] ?? '';
+        });
+        this.answersDirty = !!cached
+          && JSON.stringify(cached) !== JSON.stringify(serverAnswers);
+        this.expiresAtEpochMs = session.expiresAtEpochMs;
+        this.timer = Math.max(0, Math.ceil((this.expiresAtEpochMs - Date.now()) / 1000));
+        this.persistLocalProgress();
+        this.startTimer();
+      },
+      error: (error) => {
+        console.error('Unable to load saved test questions', error);
+        if (error.status === 410) {
+          Swal.fire('Test time expired', 'This test can no longer be resumed because its time limit has passed.', 'warning')
+            .then(() => this.router.navigate(['/user-dashboard/0']));
+          return;
+        }
+        if (error.status === 404) {
+          Swal.fire('Saved test unavailable', 'The saved session or one of its questions is no longer available. Return to quizzes and start a new test.', 'warning')
+            .then(() => this.router.navigate(['/user-dashboard/0']));
+          return;
+        }
+        const status = error.status ? ` (HTTP ${error.status})` : '';
+        Swal.fire('Unable to resume test', `The saved questions could not be loaded. Reconnect and reload this page to retry.${status}`, 'error');
+      }
+    });
+  }
+
+  onAnswerChanged(): void {
+    this.answersDirty = true;
+    this.persistLocalProgress();
+  }
+
+  selectAnswer(question: any, answer: string): void {
+    question.givenAnswer = answer;
+    this.onAnswerChanged();
+  }
+
+  private currentAnswers(): { [questionId: number]: string } {
+    const answers: { [questionId: number]: string } = {};
+    (this.questions || []).forEach((question: any) => {
+      if (question.givenAnswer) {
+        answers[Number(question.quesId)] = question.givenAnswer;
+      }
+    });
+    return answers;
+  }
+
+  private persistLocalProgress(): void {
+    if (!this.questions?.length || !this.expiresAtEpochMs || this.testCompleted) {
+      return;
+    }
+    try {
+      localStorage.setItem(this.sessionKey, JSON.stringify({
+        expiresAtEpochMs: this.expiresAtEpochMs,
+        answers: this.currentAnswers()
+      }));
+    } catch (error) {
+      console.error('Unable to cache test answers in this browser', error);
+    }
+  }
+
+  private readLocalProgress(expiresAtEpochMs: number): { [questionId: number]: string } | null {
+    try {
+      const saved = localStorage.getItem(this.sessionKey);
+      if (!saved) {
+        return null;
+      }
+      const progress = JSON.parse(saved);
+      return progress.expiresAtEpochMs === expiresAtEpochMs ? progress.answers : null;
+    } catch (error) {
+      console.error('Unable to read cached test answers', error);
+      return null;
+    }
+  }
+
+  private saveAnswersToServer(): void {
+    if (this.answerSaveInProgress || !this.answersDirty || !this.questions?.length
+        || !this.expiresAtEpochMs || this.timer <= 0) {
+      return;
+    }
+    const answers = this.currentAnswers();
+    const savedSnapshot = JSON.stringify(answers);
+    this.answerSaveInProgress = true;
+    this._question.saveActiveQuizAnswers(Number(this.qid), answers).subscribe({
+      next: () => {
+        this.answerSaveInProgress = false;
+        if (JSON.stringify(this.currentAnswers()) === savedSnapshot) {
+          this.answersDirty = false;
+        }
+      },
+      error: (error) => {
+        this.answerSaveInProgress = false;
+        console.warn('Test progress remains cached locally; server sync will retry.', error);
+      }
+    });
   }
 
   public preventBackButton(){
@@ -96,13 +243,14 @@ export class StartComponent implements OnInit, OnDestroy{
   }
 
   startTimer(){
+    clearInterval(this.timerInterval);
+    clearInterval(this.answerSaveInterval);
+    this.answerSaveInterval = window.setInterval(() => this.saveAnswersToServer(), 2000);
     this.timerInterval = window.setInterval(()=>{
-      //code
-      if(this.timer<=0){
-        this.evalQuiz();
+      this.timer = Math.max(0, Math.ceil((this.expiresAtEpochMs - Date.now()) / 1000));
+      if(this.timer <= 0){
         clearInterval(this.timerInterval);
-      }else{
-        this.timer--;
+        this.evalQuiz();
       }
     },1000);
   }
@@ -120,9 +268,16 @@ export class StartComponent implements OnInit, OnDestroy{
     }
     this.evaluationStarted = true;
     clearInterval(this.timerInterval);
+    clearInterval(this.answerSaveInterval);
 
     this._question.evalQuiz(this.questions).subscribe(
       (data:any)=>{
+        this.testCompleted = true;
+        try {
+          localStorage.removeItem(this.sessionKey);
+        } catch (error) {
+          console.error('Unable to clear cached test answers', error);
+        }
         this.marksGot = parseFloat(Number(data.marksGot).toFixed(2));
         this.totalMarks = Number(data.totalMarks ?? this.quiz?.maxMarks ?? 0);
         this.correctAnswers = data.correctAnswers;
@@ -190,6 +345,9 @@ export class StartComponent implements OnInit, OnDestroy{
 
   ngOnDestroy(): void {
     clearInterval(this.timerInterval);
+    clearInterval(this.answerSaveInterval);
+    window.removeEventListener('online', this.handleOnline);
+    this.persistLocalProgress();
     document.body.classList.remove('printing-quiz-result');
   }
 

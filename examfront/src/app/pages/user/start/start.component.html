@@ -8,7 +8,7 @@
                         <h2 class="ml20" ><b>Instructions</b></h2>
                 <ul>
                     <li>
-                        Do not refresh the page otherwise you will get new quiz  questions.
+                        Your answers are saved automatically. If you have to leave, resume this test before the timer expires.
                     </li>
                     <li>
                         Do not switch the tabs.
@@ -40,22 +40,26 @@
 
                         <div class="row mt10">
                             <div class="col-md-6">
-                               <input type="radio"  [value]="q.option1" name={{i}}  [(ngModel)]="q.givenAnswer"  /> 
+                               <input type="radio" [name]="'question-' + q.quesId" [value]="q.option1"
+                                      [checked]="q.givenAnswer === q.option1" (change)="selectAnswer(q, q.option1)" />
                                <strong>A.</strong> {{q.option1}}                                
                             </div>
                             <div class="col-md-6">
-                                <input type="radio" [value]="q.option2" name={{i}}   [(ngModel)]="q.givenAnswer"/> 
+                                <input type="radio" [name]="'question-' + q.quesId" [value]="q.option2"
+                                       [checked]="q.givenAnswer === q.option2" (change)="selectAnswer(q, q.option2)" />
                                <strong>B.</strong> {{q.option2}} 
                             </div>
                         </div>
 
                         <div class="row">
                             <div class="col-md-6">
-                                <input type="radio" [value]="q.option3" name={{i}}   [(ngModel)]="q.givenAnswer"/> 
+                                <input type="radio" [name]="'question-' + q.quesId" [value]="q.option3"
+                                       [checked]="q.givenAnswer === q.option3" (change)="selectAnswer(q, q.option3)" />
                                <strong>C.</strong> {{q.option3}} 
                             </div>
                             <div class="col-md-6">
-                                <input type="radio" [value]="q.option4" name={{i}}  [(ngModel)]="q.givenAnswer" /> 
+                                <input type="radio" [name]="'question-' + q.quesId" [value]="q.option4"
+                                       [checked]="q.givenAnswer === q.option4" (change)="selectAnswer(q, q.option4)" />
                                <strong>D.</strong> {{q.option4}} 
                             </div>
                         </div>

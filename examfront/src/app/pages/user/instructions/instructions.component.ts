@@ -48,7 +48,7 @@ export class InstructionsComponent implements OnInit{
       /* Read more about isConfirmed, isDenied below */
       if (result.isConfirmed) {
         // Swal.fire('Started!', '', 'success');
-        this._router.navigate(['/start/' +this.qid]);
+        this._router.navigate(['/start/' +this.qid], { state: { startNewAttempt: true } });
       } else if (result.isDenied) {
         Swal.fire('Changes are not saved', '', 'info')
       }
