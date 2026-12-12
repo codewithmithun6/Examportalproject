@@ -87,6 +87,28 @@ class ActiveQuizSessionServiceImplTest {
     }
 
     @Test
+    void startingAfterExpiryReplacesTheOldSessionWithANewDeadline() {
+        User user = new User();
+        user.setId(42L);
+        when(userRepository.findByUserName("learner")).thenReturn(user);
+        long expiredDeadline = System.currentTimeMillis() - 1;
+        ActiveQuizSession expired = activeSession(42L, 3L, "[6]", "{\"6\":\"Old answer\"}",
+                expiredDeadline);
+        when(sessionRepository.findByUserIdAndQuizId(42L, 3L)).thenReturn(Optional.of(expired));
+        when(questionRepository.findById(7L)).thenReturn(Optional.of(questionForQuiz(3L)));
+        when(sessionRepository.save(any(ActiveQuizSession.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+        ActiveQuizSessionRequest request = new ActiveQuizSessionRequest();
+        request.setQuestionIds(Collections.singletonList(7L));
+
+        ActiveQuizSessionResponse restarted = service.startOrResume("learner", 3L, request);
+
+        assertEquals(Collections.singletonList(7L), restarted.getQuestionIds());
+        assertEquals(Collections.emptyMap(), restarted.getAnswers());
+        assertTrue(restarted.getExpiresAtEpochMs() > expiredDeadline);
+    }
+
+    @Test
     void saveAnswersRejectsQuestionOutsideTheActiveSession() {
         User user = new User();
         user.setId(42L);

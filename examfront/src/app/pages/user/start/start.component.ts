@@ -80,8 +80,7 @@ export class StartComponent implements OnInit, OnDestroy{
           return;
         }
         if (error.status === 410) {
-          Swal.fire('Test time expired', 'This test can no longer be resumed because its time limit has passed.', 'warning')
-            .then(() => this.router.navigate(['/user-dashboard/0']));
+          this.loadQuestionsForNewSession();
           return;
         }
         console.error('Unable to check for a saved test', error);
