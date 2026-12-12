@@ -116,12 +116,12 @@ Registration creates a `NORMAL` learner account only after email verification. P
 1. Choose **All Quizzes** or a category from the learner sidebar.
 2. Review the quiz title, subject/category, description, question count, and maximum marks.
 3. Select **Start**, read the instructions, then confirm the start prompt.
-4. Answer each question using the radio options. The quiz timer is based on the number of questions.
-5. Select **Submit Quiz** and confirm, or let the timer reach zero for automatic submission.
-6. Review the result: learner name and email, subject, quiz, marks earned, correct answers, attempted and unattempted counts, wrong answers, percentage, and attempt reference.
-7. Select **Print / Save as PDF** to open the browser print dialog and choose **Save as PDF**.
-
-Avoid refreshing or navigating away while answering. The application does not currently promise that in-progress answers are saved between page loads.
+4. Answer each question using the radio options. Answers and the original deadline are saved as you go.
+5. If a browser or network issue occurs, sign back in and select **Resume Test** for that quiz before its original timer expires. The timer continues while logged out; an expired test cannot be resumed.
+6. Select **Submit Quiz** and confirm, or let the timer reach zero for automatic submission.
+7. Submit the required exam-experience rating and comment in the feedback dialog to continue to the result.
+8. Review the result: learner name and email, subject, quiz, marks earned, correct answers, attempted and unattempted counts, wrong answers, percentage, and attempt reference.
+9. Select **Print / Save as PDF** to open the browser print dialog and choose **Save as PDF**.
 
 ### Review previous results
 
@@ -132,6 +132,7 @@ Open **Quiz History** from the learner sidebar. Each completed attempt includes 
 - **Profile**: view account details, then use **Update** to change first name, last name, email, mobile number, or profile picture. Picture formats are JPG, PNG, GIF, or WEBP, up to 5 MB.
 - **Share**: share profile details through the browser share sheet or copy them when browser sharing is unavailable.
 - **Settings**: change the signed-in account password by entering the old password, new password, and confirmation.
+- **Feedback**: submit a 1–5 rating with a general comment, bug report, or suggestion, then review the status of your submissions.
 - **Forgot password**: from Login, request an email code, verify it, and set a new password. This recovery flow works for learner and admin accounts.
 
 ## Administrator workflow
@@ -150,6 +151,8 @@ Administrator routes are protected by the admin route guard and backend authorit
 ### Review results
 
 Open **All user test results** in the admin sidebar or select **Attempts** on a quiz card. The admin view lists saved attempts with learner ID, name, username, email, subject, quiz, total and earned marks, total/correct/attempted/unattempted/wrong counts, percentage, completion time, and attempt ID.
+
+Open **User feedback** in the admin sidebar to review feedback with the submitter's name, username, email, rating, category, message, and submission date. Filter by status and mark feedback as reviewed or reopen it. Users can see only their own submissions and their current review status.
 
 ## Question import format
 
@@ -185,8 +188,10 @@ Example files for practice are included in the repository root: `python-programm
 | `/admin` | Admin | Admin dashboard |
 | `/admin/quizzes` | Admin | Manage and search quizzes |
 | `/admin/attempts` | Admin | Review all learner attempts |
+| `/admin/feedback` | Admin | Review and update user feedback |
 | `/user-dashboard/0` | Learner | Browse all active quizzes |
 | `/user-dashboard/attempts` | Learner | Review own saved attempts |
+| `/user-dashboard/feedback` | Learner | Submit and review own feedback |
 | `/start/:qid` | Learner | Take a quiz |
 
 ### Backend API groups
@@ -200,10 +205,19 @@ Example files for practice are included in the repository root: `python-programm
 | `POST /user/password-recovery/send-otp` | Send a password recovery code |
 | `POST /user/password-recovery/verify-otp` | Verify recovery code and issue temporary reset token |
 | `POST /user/password-recovery/reset` | Set a new password |
+| `POST /feedback` | Submit feedback for the authenticated account |
+| `GET /feedback/mine` | Get the authenticated user's feedback |
+| `GET /feedback/admin` | Admin-only list of all user feedback |
+| `PATCH /feedback/admin/{feedbackId}/status` | Admin-only update of feedback review status |
 | `GET /quiz/search?query=...` | Admin search by title, description, or category |
 | `POST /question/` | Add one question manually |
 | `POST /question/import/{quizId}` | Admin bulk-import questions |
 | `POST /question/eval-quiz` | Evaluate a submitted quiz and save its attempt |
+| `GET /question/resume` | List the authenticated learner's unexpired test sessions |
+| `GET /question/resume/{quizId}` | Get the authenticated learner's saved deadline and answers |
+| `GET /question/resume/{quizId}/questions` | Load the original saved question set |
+| `POST /question/resume/{quizId}` | Start or resume a quiz session |
+| `PUT /question/resume/{quizId}` | Save the authenticated learner's answers |
 | `GET /question/attempts` | Get the authenticated learner's attempt history |
 | `GET /question/attempts/all` | Admin-only attempt history |
 

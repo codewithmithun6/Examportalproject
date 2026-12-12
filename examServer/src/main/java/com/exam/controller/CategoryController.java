@@ -37,8 +37,9 @@ public class CategoryController {
     }
 
     // update category
-    @PutMapping("{categoryId}")
-    public Category updateCategory(@RequestBody Category category){
+    @PutMapping("/{categoryId}")
+    public Category updateCategory(@PathVariable("categoryId") Long categoryId, @RequestBody Category category){
+        category.setCid(categoryId);
         return this.categoryService.updateCategory(category);
     }
 

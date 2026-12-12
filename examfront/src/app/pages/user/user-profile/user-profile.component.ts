@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { LoginService } from 'src/app/services/login.service';
 import baseUrl from 'src/app/services/helper';
-import Swal from 'sweetalert2';
+import { ProfileSharingService } from 'src/app/services/profile-sharing.service';
 
 @Component({
   selector: 'app-user-profile',
@@ -12,7 +12,10 @@ export class UserProfileComponent implements OnInit{
 
   user: any = null;
   profileImage = '../../../assets/logo.jpg';
-  constructor(private login:LoginService){}
+  constructor(
+    private login: LoginService,
+    private profileSharing: ProfileSharingService
+  ){}
   ngOnInit(): void {
     this.login.getCurrentUser().subscribe({
       next: (user: any) => {
@@ -27,21 +30,9 @@ export class UserProfileComponent implements OnInit{
   }
 
   shareProfile(): void {
-    const text = [
-      `${this.user.firstName} ${this.user.lastName}`,
-      `Email: ${this.user.email || ''}`,
-      `Mobile: ${this.user.phone || ''}`
-    ].join('\n');
-
-    if (navigator.share) {
-      navigator.share({ title: 'My profile', text }).catch(() => undefined);
-      return;
+    if (this.user) {
+      this.profileSharing.share(this.user);
     }
-
-    navigator.clipboard.writeText(text).then(
-      () => Swal.fire('Copied', 'Profile details copied to clipboard.', 'success'),
-      () => Swal.fire('Unable to share', 'Clipboard access is unavailable in this browser.', 'error')
-    );
   }
 
 }

@@ -2,6 +2,13 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import baseUrl from './helper';
 
+export interface ActiveQuizSession {
+  quizId: number;
+  questionIds: number[];
+  answers: { [questionId: number]: string };
+  expiresAtEpochMs: number;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -45,12 +52,33 @@ export class QuestionService {
 
   }
 
+  public getActiveQuizSession(quizId: number){
+    return this._http.get<ActiveQuizSession>(`${baseUrl}/question/resume/${quizId}`);
+  }
+
+  public getActiveQuizSessions(){
+    return this._http.get<ActiveQuizSession[]>(`${baseUrl}/question/resume`);
+  }
+
+  public getActiveQuizQuestions(quizId: number){
+    return this._http.get<any[]>(`${baseUrl}/question/resume/${quizId}/questions`);
+  }
+
+  public startOrResumeQuiz(quizId: number, questionIds: number[]){
+    return this._http.post<ActiveQuizSession>(`${baseUrl}/question/resume/${quizId}`, { questionIds });
+  }
+
+  public saveActiveQuizAnswers(quizId: number, answers: { [questionId: number]: string }){
+    return this._http.put<ActiveQuizSession>(`${baseUrl}/question/resume/${quizId}`, { answers });
+  }
+
   public getMyAttempts(){
     return this._http.get<any[]>(`${baseUrl}/question/attempts`);
   }
 
-  public getAllAttempts(){
-    return this._http.get<any[]>(`${baseUrl}/question/attempts/all`);
+  public getAllAttempts(quizId?: number){
+    const params = quizId == null ? undefined : { quizId: quizId.toString() };
+    return this._http.get<any[]>(`${baseUrl}/question/attempts/all`, { params });
   }
 
   // update question

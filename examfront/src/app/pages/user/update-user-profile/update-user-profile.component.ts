@@ -1,7 +1,8 @@
 import { Component, OnInit } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { LoginService } from 'src/app/services/login.service';
 import { UserService } from 'src/app/services/user.service';
+import baseUrl from 'src/app/services/helper';
 import Swal from 'sweetalert2';
 
 @Component({
@@ -19,7 +20,8 @@ export class UpdateUserProfileComponent implements OnInit{
   constructor(
     private userService: UserService,
     private loginService: LoginService,
-    private router: Router
+    private router: Router,
+    private route: ActivatedRoute
   ){}
   ngOnInit(): void {
     this.loginService.getCurrentUser().subscribe({
@@ -63,7 +65,9 @@ export class UpdateUserProfileComponent implements OnInit{
       next: () => {
         this.saving = false;
         Swal.fire('Success', 'Your profile has been updated.', 'success')
-          .then(() => this.router.navigate(['/user-dashboard/user-profile']));
+          .then(() => this.router.navigateByUrl(
+            this.route.snapshot.data['profileReturnUrl'] || '/user-dashboard/user-profile'
+          ));
       },
       error: (error) => {
         this.saving = false;
@@ -71,6 +75,16 @@ export class UpdateUserProfileComponent implements OnInit{
         Swal.fire('Update failed', message, 'error');
       }
     });
+  }
+
+  get profileImage(): string {
+    if (this.picturePreview) {
+      return this.picturePreview;
+    }
+    if (!this.user?.profile || this.user.profile === 'default.png') {
+      return '../../../assets/logo.jpg';
+    }
+    return this.user.profile.startsWith('http') ? this.user.profile : `${baseUrl}${this.user.profile}`;
   }
 
 }

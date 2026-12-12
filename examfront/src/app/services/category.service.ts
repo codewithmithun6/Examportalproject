@@ -2,6 +2,12 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import baseUrl from './helper';
 
+export interface Category {
+  cid: number;
+  title: string;
+  description: string;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -11,7 +17,7 @@ export class CategoryService {
 
   // load all the categories
   public categories(){
-    return this._http.get(`${baseUrl}/category/`);
+    return this._http.get<Category[]>(`${baseUrl}/category/`);
 
   }
 
@@ -19,6 +25,10 @@ export class CategoryService {
   public addCategory(category:any){
     return this._http.post(`${baseUrl}/category/`,category)
 
+  }
+
+  public updateCategory(category: Category){
+    return this._http.put<Category>(`${baseUrl}/category/${category.cid}`, category);
   }
 
   // delete categry by id

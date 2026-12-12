@@ -94,8 +94,9 @@
                                 <mat-option *ngIf="question.option4" [value]="question.option4">{{question.option4}}</mat-option>
                             </mat-select>
                         </mat-form-field>
-                        <div class="container text-center">
-                            <button mat-raised-button color="accent">Update</button>
+                        <div class="container update-actions text-center">
+                            <button type="submit" mat-raised-button color="accent">Update</button>
+                            <button type="button" mat-stroked-button (click)="cancelUpdate()">Cancel</button>
                         </div>
                     </form>
                 </mat-card-content>                
