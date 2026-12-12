@@ -62,4 +62,8 @@ export class UpdateQuizComponent implements OnInit{
 
   }
 
+  public cancelUpdate(): void {
+    this._router.navigate(['/admin/quizzes']);
+  }
+
 }

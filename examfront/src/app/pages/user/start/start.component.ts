@@ -41,7 +41,6 @@ export class StartComponent implements OnInit, OnDestroy{
 
   timer:any;
   private timerInterval: any;
-  private answerSaveInterval: any;
   private expiresAtEpochMs = 0;
   private sessionKey = '';
   private answersDirty = false;
@@ -370,6 +369,9 @@ export class StartComponent implements OnInit, OnDestroy{
   }
 
   selectAnswer(question: any, answer: string): void {
+    if (!question || this.evaluationStarted || this.timer <= 0) {
+      return;
+    }
     question.givenAnswer = answer;
     question.visited = true;
     question.skipped = false;
@@ -492,8 +494,6 @@ export class StartComponent implements OnInit, OnDestroy{
 
   startTimer(){
     clearInterval(this.timerInterval);
-    clearInterval(this.answerSaveInterval);
-    this.answerSaveInterval = window.setInterval(() => this.saveAnswersToServer(), 2000);
     this.timerInterval = window.setInterval(()=>{
       this.timer = Math.max(0, Math.ceil((this.expiresAtEpochMs - Date.now()) / 1000));
       if(this.timer <= 0){
@@ -520,7 +520,6 @@ export class StartComponent implements OnInit, OnDestroy{
     this.pendingSaveAction = null;
     this.evaluationStarted = true;
     clearInterval(this.timerInterval);
-    clearInterval(this.answerSaveInterval);
 
     this._question.evalQuiz(this.questions).subscribe(
       (data:any)=>{
@@ -597,7 +596,6 @@ export class StartComponent implements OnInit, OnDestroy{
 
   ngOnDestroy(): void {
     clearInterval(this.timerInterval);
-    clearInterval(this.answerSaveInterval);
     window.removeEventListener('online', this.handleOnline);
     this.persistLocalProgress();
     document.body.classList.remove('printing-quiz-result');
