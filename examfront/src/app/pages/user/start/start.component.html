@@ -82,11 +82,11 @@ Quiz will automatically submitted when timer reaches <b>0:0</b>
                     </mat-card-header>
                     <mat-card-content>
                         <h2 class="text-center"> {{getFormatedTime()}} </h2>
-                        <mat-spinner 
-                        color="accent" 
+                        <mat-spinner
+                        color="accent"
                         style="margin:auto"
                         mode="determinate"
-                        [value]="(timer / (this.questions.length * 2 * 60))*100"
+                        [value]="questions?.length && timer >= 0 ? (timer / (questions.length * 2 * 60)) * 100 : 0"
                         ></mat-spinner>
                     </mat-card-content>
                 </mat-card>

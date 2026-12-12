@@ -3,6 +3,7 @@
         <div class="row">
             <div class="col-md-12">
 
+                <ng-container *ngIf="quiz; else loadingQuiz">
                 <mat-card class="mt20">
                     <mat-card-header>
                 <!-- heading -->
@@ -14,8 +15,8 @@
                     </mat-card-header>
                     <mat-card-content class="=ml20">
                         <!-- content  -->
-                        <h1> {{quiz.title}} </h1>
-                        <p> {{quiz.description}} </p>
+                        <h1>{{quiz.title}}</h1>
+                        <p>{{quiz.description}}</p>
 
                         <mat-divider></mat-divider>
                         <br />
@@ -37,7 +38,7 @@
                         <ul>
                             <li>Click <b>Start Test</b> button to start the quiz. </li>
                             <li>The time will start the moment you click the Start Test button.</li>
-                            <li>You can not resume this quiz, if intrupted due to any reason.</li>
+                            <li>Your answers are saved automatically. You can resume the test before its time limit expires.</li>
                             <li>Click on scroll down  move to the next question.</li>
                             <li>Click on Submit Test button on complition of the quiz.</li>
                             <li>Report of the test is automatically generated in the form of PDF copy.</li>
@@ -56,7 +57,18 @@
                             </div>   
 
                     <!-- </mat-card-actions> -->
-                </mat-card>                
+                </mat-card>
+                </ng-container>
+                <ng-template #loadingQuiz>
+                    <mat-card class="mt20" role="status">
+                        <mat-card-content *ngIf="loadError" role="alert">
+                            Unable to load quiz instructions. Return to quizzes and try again.
+                        </mat-card-content>
+                        <mat-card-content *ngIf="!loadError">
+                            Loading quiz instructions...
+                        </mat-card-content>
+                    </mat-card>
+                </ng-template>
             </div>
         </div>
     </div>

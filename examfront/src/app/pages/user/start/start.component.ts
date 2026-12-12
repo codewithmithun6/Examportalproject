@@ -256,6 +256,9 @@ export class StartComponent implements OnInit, OnDestroy{
 
   // get formated timer
   getFormatedTime(){
+    if (typeof this.timer !== 'number' || !Number.isFinite(this.timer)) {
+      return 'Loading...';
+    }
     let mm = Math.floor(this.timer/60);
     let ss = this.timer - mm * 60;
     return `${mm} min : ${ss} sec`;
