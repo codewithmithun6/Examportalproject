@@ -1,6 +1,7 @@
 package com.exam.service.impl;
 
 import com.exam.dto.ActiveQuizAnswersRequest;
+import com.exam.dto.ActiveQuizQuestionResponse;
 import com.exam.dto.ActiveQuizSessionRequest;
 import com.exam.dto.ActiveQuizSessionResponse;
 import com.exam.exam.ActiveQuizSession;
@@ -10,6 +11,8 @@ import com.exam.model.User;
 import com.exam.repository.ActiveQuizSessionRepository;
 import com.exam.repository.QuestionRepository;
 import com.exam.repository.UserRepository;
+import com.exam.service.ActiveQuizSessionExpiredException;
+import com.exam.service.ActiveQuizSessionNotFoundException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -21,13 +24,16 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Optional;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -158,11 +164,150 @@ class ActiveQuizSessionServiceImplTest {
         verify(sessionRepository, never()).delete(any(ActiveQuizSession.class));
     }
 
+    @Test
+    void startRejectsDuplicateOrInvalidQuestionIdsBeforeSessionLookup() {
+        User user = new User();
+        user.setId(42L);
+        when(userRepository.findByUserName("learner")).thenReturn(user);
+        ActiveQuizSessionRequest request = new ActiveQuizSessionRequest();
+        request.setQuestionIds(Arrays.asList(7L, 7L));
+
+        assertThrows(IllegalArgumentException.class, () -> service.startOrResume("learner", 3L, request));
+
+        request.setQuestionIds(Collections.singletonList(0L));
+        assertThrows(IllegalArgumentException.class, () -> service.startOrResume("learner", 3L, request));
+        verifyNoInteractions(sessionRepository, questionRepository);
+    }
+
+    @Test
+    void startRejectsQuestionThatBelongsToAnotherQuiz() {
+        User user = new User();
+        user.setId(42L);
+        when(userRepository.findByUserName("learner")).thenReturn(user);
+        when(sessionRepository.findByUserIdAndQuizId(42L, 3L)).thenReturn(Optional.empty());
+        when(questionRepository.findById(7L)).thenReturn(Optional.of(questionForQuiz(4L)));
+        ActiveQuizSessionRequest request = new ActiveQuizSessionRequest();
+        request.setQuestionIds(Collections.singletonList(7L));
+
+        assertThrows(IllegalArgumentException.class, () -> service.startOrResume("learner", 3L, request));
+
+        verify(sessionRepository, never()).save(any(ActiveQuizSession.class));
+    }
+
+    @Test
+    void activeSessionLookupDistinguishesMissingAndExpiredSessions() {
+        User user = new User();
+        user.setId(42L);
+        when(userRepository.findByUserName("learner")).thenReturn(user);
+        when(sessionRepository.findByUserIdAndQuizId(42L, 3L)).thenReturn(Optional.empty());
+
+        assertThrows(ActiveQuizSessionNotFoundException.class, () -> service.getActiveSession("learner", 3L));
+
+        when(sessionRepository.findByUserIdAndQuizId(42L, 3L)).thenReturn(Optional.of(
+                activeSession(42L, 3L, "[7]", "{}", System.currentTimeMillis() - 1)));
+        assertThrows(ActiveQuizSessionExpiredException.class, () -> service.getActiveSession("learner", 3L));
+    }
+
+    @Test
+    void activeSessionListFiltersExpiredSessions() {
+        User user = new User();
+        user.setId(42L);
+        when(userRepository.findByUserName("learner")).thenReturn(user);
+        ActiveQuizSession active = activeSession(42L, 3L, "[7]", "{\"7\":\"Option A\"}",
+                System.currentTimeMillis() + 60_000L);
+        ActiveQuizSession expired = activeSession(42L, 4L, "[8]", "{}", System.currentTimeMillis() - 1);
+        when(sessionRepository.findByUserId(42L)).thenReturn(Arrays.asList(active, expired));
+
+        List<ActiveQuizSessionResponse> result = service.getActiveSessions("learner");
+
+        assertEquals(1, result.size());
+        assertEquals(3L, result.get(0).getQuizId());
+        assertEquals(Collections.singletonMap(7L, "Option A"), result.get(0).getAnswers());
+    }
+
+    @Test
+    void sessionQuestionsFollowStoredOrderAndReturnLightweightDtos() {
+        User user = new User();
+        user.setId(42L);
+        when(userRepository.findByUserName("learner")).thenReturn(user);
+        when(sessionRepository.findByUserIdAndQuizId(42L, 3L)).thenReturn(Optional.of(
+                activeSession(42L, 3L, "[8,7]", "{}", System.currentTimeMillis() + 60_000L)));
+        when(questionRepository.findById(8L)).thenReturn(Optional.of(questionWithContent(8L, 3L, "Second")));
+        when(questionRepository.findById(7L)).thenReturn(Optional.of(questionWithContent(7L, 3L, "First")));
+
+        List<ActiveQuizQuestionResponse> questions = service.getSessionQuestions("learner", 3L);
+
+        assertEquals(Arrays.asList(8L, 7L), Arrays.asList(
+                questions.get(0).getQuesId(), questions.get(1).getQuesId()));
+        assertEquals("Second", questions.get(0).getContent());
+        assertEquals("Spring Boot", questions.get(0).getQuiz().getTitle());
+        assertNotNull(questions.get(0).getQuiz().getCategory());
+    }
+
+    @Test
+    void sessionQuestionsFailWhenStoredQuestionIsUnavailable() {
+        User user = new User();
+        user.setId(42L);
+        when(userRepository.findByUserName("learner")).thenReturn(user);
+        when(sessionRepository.findByUserIdAndQuizId(42L, 3L)).thenReturn(Optional.of(
+                activeSession(42L, 3L, "[7]", "{}", System.currentTimeMillis() + 60_000L)));
+        when(questionRepository.findById(7L)).thenReturn(Optional.empty());
+
+        assertThrows(ActiveQuizSessionNotFoundException.class,
+                () -> service.getSessionQuestions("learner", 3L));
+    }
+
+    @Test
+    void saveAnswersRejectsValuesThatAreNotQuestionOptions() {
+        User user = new User();
+        user.setId(42L);
+        when(userRepository.findByUserName("learner")).thenReturn(user);
+        when(sessionRepository.findByUserIdAndQuizId(42L, 3L)).thenReturn(Optional.of(
+                activeSession(42L, 3L, "[7]", "{}", System.currentTimeMillis() + 60_000L)));
+        when(questionRepository.findById(7L)).thenReturn(Optional.of(questionForQuiz(3L)));
+        ActiveQuizAnswersRequest request = new ActiveQuizAnswersRequest();
+        request.setAnswers(Collections.singletonMap(7L, "Not an option"));
+
+        assertThrows(IllegalArgumentException.class, () -> service.saveAnswers("learner", 3L, request));
+
+        verify(sessionRepository, never()).save(any(ActiveQuizSession.class));
+    }
+
+    @Test
+    void clearSessionDeletesOnlyTheAuthenticatedUsersMatchingSession() {
+        User user = new User();
+        user.setId(42L);
+        ActiveQuizSession session = activeSession(42L, 3L, "[7]", "{}", System.currentTimeMillis() + 60_000L);
+        when(userRepository.findByUserName("learner")).thenReturn(user);
+        when(sessionRepository.findByUserIdAndQuizId(42L, 3L)).thenReturn(Optional.of(session));
+
+        service.clearSession("learner", 3L);
+
+        verify(sessionRepository).delete(session);
+    }
+
     private Question questionForQuiz(Long quizId) {
         Quiz quiz = new Quiz();
         quiz.setqId(quizId);
         Question question = new Question();
         question.setQuiz(quiz);
+        question.setOption1("Option A");
+        question.setOption2("Option B");
+        question.setOption3("Option C");
+        question.setOption4("Option D");
+        return question;
+    }
+
+    private Question questionWithContent(Long questionId, Long quizId, String content) {
+        Question question = questionForQuiz(quizId);
+        question.setQuesId(questionId);
+        question.setContent(content);
+        Quiz quiz = question.getQuiz();
+        quiz.setTitle("Spring Boot");
+        quiz.setMaxMarks("20");
+        com.exam.exam.Category category = new com.exam.exam.Category();
+        category.setTitle("Frameworks");
+        quiz.setCategory(category);
         return question;
     }
 
