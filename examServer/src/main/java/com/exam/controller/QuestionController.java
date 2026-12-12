@@ -2,6 +2,11 @@ package com.exam.controller;
 
 import com.exam.exam.Question;
 import com.exam.exam.Quiz;
+import com.exam.dto.ActiveQuizAnswersRequest;
+import com.exam.dto.ActiveQuizSessionRequest;
+import com.exam.service.ActiveQuizSessionService;
+import com.exam.service.ActiveQuizSessionExpiredException;
+import com.exam.service.ActiveQuizSessionNotFoundException;
 import com.exam.service.QuestionService;
 import com.exam.service.QuestionImportService;
 import com.exam.service.QuizAttemptService;
@@ -32,6 +37,9 @@ public class QuestionController {
 
     @Autowired
     private QuestionImportService questionImportService;
+
+    @Autowired
+    private ActiveQuizSessionService activeQuizSessionService;
 
     // add question service
 
@@ -73,11 +81,11 @@ public class QuestionController {
 
         Quiz quiz = this.quizService.getQuiz(quizId);
         Set<Question> questions = quiz.getQuestions();
-        List list = new ArrayList<>(questions);
+        List<Question> list = new ArrayList<>(questions);
+        int requestedQuestionCount = Integer.parseInt(quiz.getNumberOfQuestions());
 
-        if(list.size()>Integer.parseInt(quiz.getNumberOfQuestions())){
-             list = list.subList(0, Integer.parseInt(quiz.getNumberOfQuestions()+1));
-
+        if (list.size() > requestedQuestionCount) {
+            list = new ArrayList<>(list.subList(0, requestedQuestionCount));
         }
 
 
@@ -117,10 +125,71 @@ public class QuestionController {
     @PostMapping("/eval-quiz")
     public ResponseEntity<?> evalQuiz(@RequestBody List<Question> questions, Principal principal){
         try {
-            return ResponseEntity.ok(quizAttemptService.evaluateAndSave(questions, principal.getName()));
+            Map<String, Object> result = quizAttemptService.evaluateAndSave(questions, principal.getName());
+            if (questions != null && !questions.isEmpty()
+                    && questions.get(0).getQuiz() != null
+                    && questions.get(0).getQuiz().getqId() != null) {
+                activeQuizSessionService.clearSession(principal.getName(), questions.get(0).getQuiz().getqId());
+            }
+            return ResponseEntity.ok(result);
         } catch (IllegalArgumentException ex) {
             return ResponseEntity.badRequest().body(ex.getMessage());
         }
+    }
+
+    @PostMapping("/resume/{quizId}")
+    public ResponseEntity<?> startOrResumeTest(@PathVariable Long quizId,
+                                               @RequestBody ActiveQuizSessionRequest request,
+                                               Principal principal) {
+        try {
+            return ResponseEntity.ok(activeQuizSessionService.startOrResume(principal.getName(), quizId, request));
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.badRequest().body(ex.getMessage());
+        }
+    }
+
+    @GetMapping("/resume/{quizId}")
+    public ResponseEntity<?> getActiveTest(@PathVariable Long quizId, Principal principal) {
+        try {
+            return ResponseEntity.ok(activeQuizSessionService.getActiveSession(principal.getName(), quizId));
+        } catch (ActiveQuizSessionExpiredException ex) {
+            return ResponseEntity.status(410).body(ex.getMessage());
+        } catch (ActiveQuizSessionNotFoundException ex) {
+            return ResponseEntity.notFound().build();
+        }
+    }
+
+    @GetMapping("/resume")
+    public ResponseEntity<?> getActiveTests(Principal principal) {
+        return ResponseEntity.ok(activeQuizSessionService.getActiveSessions(principal.getName()));
+    }
+
+    @GetMapping("/resume/{quizId}/questions")
+    public ResponseEntity<?> getActiveTestQuestions(@PathVariable Long quizId, Principal principal) {
+        try {
+            return ResponseEntity.ok(activeQuizSessionService.getSessionQuestions(principal.getName(), quizId));
+        } catch (ActiveQuizSessionExpiredException ex) {
+            return ResponseEntity.status(410).body(ex.getMessage());
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.notFound().build();
+        }
+    }
+
+    @PutMapping("/resume/{quizId}")
+    public ResponseEntity<?> saveActiveTestAnswers(@PathVariable Long quizId,
+                                                   @RequestBody ActiveQuizAnswersRequest request,
+                                                   Principal principal) {
+        try {
+            return ResponseEntity.ok(activeQuizSessionService.saveAnswers(principal.getName(), quizId, request));
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.badRequest().body(ex.getMessage());
+        }
+    }
+
+    @DeleteMapping("/resume/{quizId}")
+    public ResponseEntity<?> clearActiveTest(@PathVariable Long quizId, Principal principal) {
+        activeQuizSessionService.clearSession(principal.getName(), quizId);
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/attempts")

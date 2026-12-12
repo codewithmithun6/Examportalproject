@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { QuizService } from 'src/app/services/quiz.service';
+import { QuestionService } from 'src/app/services/question.service';
 import { QuizDetailsData, QuizDetailsDialogComponent } from '../quiz-details-dialog/quiz-details-dialog.component';
 
 @Component({
@@ -14,9 +15,11 @@ export class LoadQuizComponent implements OnInit{
   catId:any;
   quizzes:any;
   params: any;
+  activeQuizIds = new Set<number>();
   constructor(
     private _route: ActivatedRoute,
     private _quiz: QuizService,
+    private _question: QuestionService,
     private dialog: MatDialog,
     private router: Router
   ){}
@@ -36,6 +39,7 @@ export class LoadQuizComponent implements OnInit{
       this._quiz.getActiveQuizzes().subscribe(
         (data:any)=>{
           this.quizzes = data;
+            this.loadActiveQuizSessions();
           console.log(this.quizzes);
         },
         (error)=>{
@@ -49,6 +53,7 @@ export class LoadQuizComponent implements OnInit{
       this._quiz.getActiveQuizzesOfCategory(this.catId).subscribe(
         (data:any)=>{
           this.quizzes = data;
+            this.loadActiveQuizSessions();
         },
         (error)=>{
           alert('error in loading quiz data');
@@ -63,6 +68,27 @@ export class LoadQuizComponent implements OnInit{
     
   }
 
+  private loadActiveQuizSessions(): void {
+    this._question.getActiveQuizSessions().subscribe({
+      next: (sessions) => {
+        this.activeQuizIds = new Set(sessions.map(session => Number(session.quizId)));
+      },
+      error: (error) => console.error('Unable to load resumable quizzes', error)
+    });
+  }
+
+  isQuizResumable(quizId: number): boolean {
+    return this.activeQuizIds.has(Number(quizId));
+  }
+
+  startQuiz(quizId: number): void {
+    if (this.isQuizResumable(quizId)) {
+      this.router.navigate(['/start', quizId]);
+      return;
+    }
+    this.router.navigate(['/user-dashboard/instructions', quizId]);
+  }
+
   viewQuiz(quiz: QuizDetailsData): void {
     this.dialog.open<QuizDetailsDialogComponent, QuizDetailsData, 'start'>(
       QuizDetailsDialogComponent,
@@ -72,7 +98,7 @@ export class LoadQuizComponent implements OnInit{
       }
     ).afterClosed().subscribe((result) => {
       if (result === 'start') {
-        this.router.navigate(['/user-dashboard/instructions', quiz.qId]);
+      this.startQuiz(quiz.qId);
       }
     });
   }

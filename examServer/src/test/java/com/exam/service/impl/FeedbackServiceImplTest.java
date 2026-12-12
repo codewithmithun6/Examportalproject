@@ -2,6 +2,7 @@ package com.exam.service.impl;
 
 import com.exam.exam.Feedback;
 import com.exam.exam.FeedbackCategory;
+import com.exam.exam.FeedbackStatus;
 import com.exam.exam.QuizAttempt;
 import com.exam.feedback.FeedbackSubmissionRequest;
 import com.exam.model.User;
@@ -15,8 +16,10 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -121,6 +124,63 @@ class FeedbackServiceImplTest {
         assertEquals(3L, saved.getQuizId());
         assertEquals("Math practice", saved.getQuizTitle());
         assertEquals(FeedbackCategory.EXAM_EXPERIENCE, saved.getCategory());
+    }
+
+    @Test
+    void submitRejectsShortMessageAndMissingCategoryBeforeUserLookup() {
+        FeedbackSubmissionRequest shortMessage = request(4, "short");
+
+        assertThrows(IllegalArgumentException.class, () -> feedbackService.submit("learner", shortMessage));
+
+        FeedbackSubmissionRequest missingCategory = request(4, "A sufficiently long message.");
+        missingCategory.setCategory(null);
+        assertThrows(IllegalArgumentException.class, () -> feedbackService.submit("learner", missingCategory));
+        verifyNoInteractions(userRepository, feedbackRepository, quizAttemptRepository);
+    }
+
+    @Test
+    void repeatedExamFeedbackReturnsTheExistingFeedback() {
+        User user = new User();
+        user.setId(42L);
+        when(userRepository.findByUserName("learner")).thenReturn(user);
+        QuizAttempt attempt = new QuizAttempt();
+        attempt.setAttemptId(8L);
+        attempt.setUserId(42L);
+        when(quizAttemptRepository.findById(8L)).thenReturn(java.util.Optional.of(attempt));
+        Feedback existing = new Feedback();
+        existing.setAttemptId(8L);
+        when(feedbackRepository.findByAttemptId(8L)).thenReturn(java.util.Optional.of(existing));
+        FeedbackSubmissionRequest request = request(5, "A sufficiently long message.");
+        request.setCategory(FeedbackCategory.EXAM_EXPERIENCE);
+        request.setAttemptId(8L);
+
+        assertSame(existing, feedbackService.submit("learner", request));
+
+        verify(feedbackRepository, never()).save(any(Feedback.class));
+    }
+
+    @Test
+    void statusUpdateRequiresExistingFeedbackAndPersistsNewStatus() {
+        Feedback feedback = new Feedback();
+        when(feedbackRepository.findById(12L)).thenReturn(java.util.Optional.of(feedback));
+        when(feedbackRepository.save(feedback)).thenReturn(feedback);
+
+        assertSame(feedback, feedbackService.updateStatus(12L, FeedbackStatus.REVIEWED));
+        assertEquals(FeedbackStatus.REVIEWED, feedback.getStatus());
+
+        assertThrows(IllegalArgumentException.class,
+                () -> feedbackService.updateStatus(13L, FeedbackStatus.REVIEWED));
+        assertThrows(IllegalArgumentException.class, () -> feedbackService.updateStatus(12L, null));
+    }
+
+    @Test
+    void allFeedbackIsReturnedInRepositoryOrder() {
+        java.util.List<Feedback> feedback = java.util.Collections.singletonList(new Feedback());
+        when(feedbackRepository.findAllByOrderBySubmittedAtDesc()).thenReturn(feedback);
+
+        assertSame(feedback, feedbackService.getAllFeedback());
+
+        verify(feedbackRepository).findAllByOrderBySubmittedAtDesc();
     }
 
     private FeedbackSubmissionRequest request(int rating, String message) {

@@ -121,7 +121,7 @@ import { ExamFeedbackDialogComponent } from './pages/user/feedback/exam-feedback
     NgxUiLoaderModule,
     NgxUiLoaderHttpModule.forRoot({
       showForeground: true,
-      exclude: ['/quiz/search'],
+      exclude: ['/quiz/search', '/question/resume'],
     })    
   ],
   providers: [authInterceptorProviders],
