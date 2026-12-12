@@ -12,6 +12,7 @@ export class InstructionsComponent implements OnInit{
 
   qid:any;
   quiz:any;
+  loadError = false;
 
   constructor(
     private _route: ActivatedRoute,
@@ -27,11 +28,12 @@ export class InstructionsComponent implements OnInit{
     this._quiz.getQuiz(this.qid).subscribe(
       (data:any)=>{
         // console.log(data);
-        this.quiz =data;
+        this.quiz = data;
+        this.loadError = !data;
       },
       (error)=>{
-        console.log(error);
-        alert('error in loading quiz data');
+        console.error('Unable to load quiz instructions', error);
+        this.loadError = true;
       }
     );
     
