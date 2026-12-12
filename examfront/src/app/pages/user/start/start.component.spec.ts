@@ -150,6 +150,8 @@ describe('StartComponent', () => {
     loadSession();
     component.selectAnswer(component.currentQuestion, 'B');
 
+    expect(questionService.saveActiveQuizAnswers).not.toHaveBeenCalled();
+
     component.saveAndNext();
     fixture.detectChanges();
 

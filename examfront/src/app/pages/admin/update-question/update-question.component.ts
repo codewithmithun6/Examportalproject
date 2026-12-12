@@ -91,6 +91,17 @@ export class UpdateQuestionComponent implements OnInit{
 
   }
 
+  public cancelUpdate(): void {
+    const quizId = this.question?.quiz?.qId;
+    const quizTitle = this.question?.quiz?.title;
+
+    if (quizId) {
+      this._router.navigate(['/admin/view-questions', quizId, quizTitle || 'Quiz']);
+    } else {
+      this._router.navigate(['/admin/quizzes']);
+    }
+  }
+
    // form submit
 
   
