@@ -24,6 +24,19 @@
   color: #506363;
 }
 
+.publish-status {
+  margin: 10px 0 0;
+  font-size: 13px;
+}
+
+.publish-status.published strong {
+  color: #17635d;
+}
+
+.publish-status.unpublished strong {
+  color: #a64c35;
+}
+
 @media (max-width: 600px) {
   .quiz-search {
     align-items: flex-start;

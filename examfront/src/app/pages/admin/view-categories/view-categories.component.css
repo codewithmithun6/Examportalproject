@@ -7,6 +7,11 @@
   margin-bottom: 4px;
 }
 
+.category-card-actions {
+  display: flex;
+  gap: 12px;
+}
+
 .category-card p {
   white-space: pre-wrap;
 }
