@@ -37,24 +37,46 @@ mat-toolbar {
 
 .learner-nav,
 .admin-nav {
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
 }
 
 .admin-toolbar {
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  overflow: hidden;
 }
 
 .admin-nav {
-  order: 1;
-  flex: 1 0 100%;
+  order: 0;
+  flex: 0 1 auto;
+  min-width: 0;
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+
+.admin-toolbar::-webkit-scrollbar,
+.admin-nav::-webkit-scrollbar {
+  display: none;
 }
 
 .admin-nav a {
   flex: 0 0 auto;
+  min-width: max-content;
+  padding: 0 8px;
+  white-space: nowrap;
 }
 
 .active-nav {
   background: rgba(0, 0, 0, 0.1);
+}
+
+.brand-link,
+.admin-nav,
+.auth-actions {
+  flex-shrink: 0;
+}
+
+.admin-toolbar .auth-actions {
+  margin-left: auto;
 }
 
 .user-name {
@@ -84,5 +106,21 @@ mat-toolbar {
 
   .auth-actions {
     margin-left: auto;
+  }
+
+  mat-toolbar.admin-toolbar {
+    flex-wrap: nowrap;
+  }
+
+  .admin-toolbar .admin-nav {
+    order: 0;
+    flex: 0 1 auto;
+    overflow: hidden;
+    flex-wrap: nowrap;
+  }
+
+  .admin-toolbar .learner-nav,
+  .admin-toolbar .admin-nav {
+    overflow-y: hidden;
   }
 }

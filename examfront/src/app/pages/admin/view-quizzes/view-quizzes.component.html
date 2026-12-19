@@ -26,6 +26,11 @@
     </mat-card-header>
     <mat-card-content>
         <p>{{q.description}}</p>
+        <p class="publish-status"
+           [class.published]="q.active"
+           [class.unpublished]="!q.active">
+            Publish status: <strong>{{q.active ? 'Published' : 'Unpublished'}}</strong>
+        </p>
     </mat-card-content>
 
     <mat-card-actions>
